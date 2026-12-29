@@ -1,0 +1,20 @@
+{
+  "dates": ["2026-12-01","2026-12-30","2026-12-31","2027-01-01","2027-01-02","2027-01-31","2027-02-01"],
+  "histories": [
+    ["M-2048","US","UP","Supplemental switch"],
+    ["M-2110","US","US","Automatic Select renewal"],
+    ["M-2111","UP","UP","Automatic Select Plus renewal"],
+    ["M-2112","U","U","Continuous basic only"],
+    ["M-2113","V","V","Preventive renewal"],
+    ["M-2114","U","US","Add Select"],
+    ["M-2115","U","UP","Add Select Plus"],
+    ["M-2116","US","U","Remove Select"],
+    ["M-2117","UP","U","Remove Select Plus"],
+    ["M-2118","-","V","New preventive enrollment"],
+    ["M-2119","V","-","Preventive cancellation"],
+    ["M-2120","US","US","Household A, subscriber unchanged"],
+    ["D-2120","-","US","Household A, dependent joins"],
+    ["M-2121","UP","UP","Household B, subscriber unchanged"],
+    ["D-2121","UP","-","Household B, dependent leaves"]
+  ]
+}

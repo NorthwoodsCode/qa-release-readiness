@@ -1,0 +1,8 @@
+node_modules/
+artifacts/
+test-results/
+playwright-report/
+coverage/
+*.tsbuildinfo
+__pycache__/
+.DS_Store

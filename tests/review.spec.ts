@@ -1,0 +1,310 @@
+import { test, expect, type Page, type Locator } from '@playwright/test'
+import { readFileSync, mkdirSync } from 'node:fs'
+import { pathToFileURL } from 'node:url'
+import { resolve } from 'node:path'
+
+const offline = pathToFileURL(resolve('artifacts/Eligibility_Release_Review_Offline.html')).href
+const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
+const main = (page: Page) => page.getByRole('main')
+const decision = (page: Page) => page.getByRole('region', { name: 'Release decision' })
+const open = (page: Page) => page.goto('./')
+const problems = new WeakMap<Page, string[]>()
+test.beforeEach(async ({ page, baseURL }) => {
+  const errors: string[] = []
+  problems.set(page, errors)
+  page.on('pageerror', (e) => errors.push(e.message))
+  page.on('console', (msg) => {
+    if (msg.type() === 'error') errors.push(msg.text())
+  })
+  page.on('request', (req) => {
+    if (![baseURL, offline].includes(req.url())) errors.push('Unexpected request ' + req.url())
+  })
+  page.on('requestfailed', (req) => errors.push('Failed ' + req.url()))
+  page.on('response', (res) => {
+    if (res.status() >= 400) errors.push('HTTP ' + res.status())
+  })
+})
+test.afterEach(async ({ page }) => {
+  expect(problems.get(page)).toEqual([])
+})
+
+async function layout(page: Page) {
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0)
+  const small = await page
+    .locator('button:visible,select:visible,summary:visible,label:visible,input[type=search]:visible')
+    .evaluateAll((nodes) =>
+      nodes
+        .filter((n) => {
+          const r = n.getBoundingClientRect()
+          return r.width < 44 || r.height < 44
+        })
+        .map((n) => n.textContent),
+    )
+  expect(small).toEqual([])
+}
+async function initial(page: Page) {
+  await expect(main(page).getByRole('heading', { name: 'Open Enrollment · Build A' })).toBeVisible()
+  for (const text of ['HOLD', '123/125', '98.4%', '2Open critical'])
+    await expect(decision(page)).toContainText(text)
+  await expect(main(page).getByText('Active', { exact: true })).toHaveCount(2)
+  await expect(main(page).getByText('Select Plus', { exact: true })).toBeInViewport({ ratio: 1 })
+  await expect(main(page).getByText('Select', { exact: true })).toBeInViewport({ ratio: 1 })
+  await expect(main(page)).toContainText('M-2048')
+  await expect(button(page, 'Jan 1, 2027')).toHaveAttribute('aria-pressed', 'true')
+}
+for (const [width, height, local] of [
+  [1024, 768, true],
+  [1280, 800, false],
+  [1440, 900, false],
+  [768, 1024, true],
+  [390, 844, true],
+] as const) {
+  test(
+    'A01–04 A10–11 guided touch ' + width + ' × ' + height + (local ? ' offline' : ' subpath'),
+    async ({ page, context }) => {
+      await page.setViewportSize({ width, height })
+      await context.setOffline(local)
+      await page.goto(local ? offline : './')
+      await initial(page)
+      const tap = async (el: Locator) => {
+        await layout(page)
+        if (width >= 1024) await expect(el).toBeInViewport({ ratio: 1 })
+        await el.tap()
+      }
+      await tap(button(page, 'Trace plan'))
+      await expect(main(page).getByText('First mismatch')).toBeVisible()
+      await expect(main(page).getByText('Eligibility API').locator('..').locator('..')).toContainText(
+        'First mismatch',
+      )
+      await tap(button(page, 'Next defect'))
+      await expect(main(page)).toContainText('19/20 passed · 95.0%')
+      await expect(main(page)).toContainText('Inactive')
+      await tap(button(page, 'Test all 4 start dates'))
+      await expect(main(page)).toContainText('0/4 starts passed')
+      await expect(page.getByRole('cell', { name: 'DATE-01' })).toHaveCount(4)
+      await expect(decision(page)).toContainText('123/125')
+      await tap(button(page, 'Run corrected build'))
+      for (const text of ['125/125', 'PENDING', '0Open critical'])
+        await expect(decision(page)).toContainText(text)
+      await expect(main(page)).toContainText('Probes 4/4')
+      await tap(page.getByText('Business verified', { exact: true }))
+      await expect(decision(page)).toContainText('PENDING')
+      await tap(page.getByText('Rollback rehearsed', { exact: true }))
+      await expect(decision(page)).toContainText('GO')
+      await tap(page.getByRole('navigation').getByRole('button', { name: 'All releases' }))
+      await expect(main(page)).toContainText('315/320')
+      await expect(main(page).getByRole('button', { name: /Provider Integration/ })).toContainText('HOLD')
+      await expect(main(page).getByRole('button', { name: /Member Portal Update/ })).toContainText('GO')
+      await layout(page)
+      await page.reload()
+      await initial(page)
+    },
+  )
+}
+test('A01–03 A08 controls and keyboard focus', async ({ page }) => {
+  await open(page)
+  for (const label of ['Dec 31, 2026', 'Jan 2, 2027']) {
+    await button(page, label).click()
+    await expect(main(page)).toContainText('Exact plan · Pass')
+  }
+  await button(page, 'Trace plan').focus()
+  await page.keyboard.press('Enter')
+  await expect(main(page)).toBeFocused()
+  await expect(main(page)).toContainText('Select Plus (P)')
+  await button(page, 'Dec 31, 2026').click()
+  await expect(main(page)).not.toContainText('First mismatch')
+  await button(page, 'Next defect').click()
+  await button(page, 'Dec 31, 2026').click()
+  await expect(main(page).getByText('Inactive', { exact: true })).toHaveCount(2)
+  await button(page, 'Jan 2, 2027').click()
+  await expect(main(page).getByText('Active', { exact: true })).toHaveCount(2)
+  await button(page, 'Show guidance').click()
+  await expect(main(page)).toContainText('Test every sample')
+  await button(page, 'Capacity').click()
+  await button(page, 'Review').click()
+  await expect(button(page, 'Jan 2, 2027')).toHaveAttribute('aria-pressed', 'true')
+})
+test('A04–05 A08 retained evidence, automatic probes, withdrawals, failures, rerun and export', async ({
+  page,
+}) => {
+  await open(page)
+  await button(page, 'Run corrected build').dblclick()
+  await page.getByText('Business verified', { exact: true }).click()
+  await page.getByText('Rollback rehearsed', { exact: true }).click()
+  await expect(decision(page)).toContainText('GO')
+  await button(page, 'Compare A/B').click()
+  await expect(main(page)).toContainText('2 changed cases')
+  await expect(main(page)).toContainText('automatic')
+  await expect(page.getByRole('cell', { name: 'Verified fixed in B' })).toHaveCount(2)
+  await button(page, 'Inspect Build A').click()
+  await expect(page.getByRole('status')).toContainText('RUN-001 · HOLD')
+  await initial(page)
+  await button(page, 'Release brief').click()
+  await expect(page.getByRole('article')).toContainText('HOLD')
+  await button(page, 'All releases').click()
+  await expect(page.getByRole('button', { name: /Open Enrollment/ })).toContainText('GO')
+  await button(page, 'Review').click()
+  await button(page, 'Return to Build B').click()
+  await page.getByText('Rollback rehearsed', { exact: true }).click()
+  await expect(decision(page)).toContainText('PENDING')
+  await button(page, 'Evidence').click()
+  await button(page, 'Checks').click()
+  await button(page, 'Simulate failure · Business verification').click()
+  await button(page, 'Review').click()
+  await expect(decision(page)).toContainText('HOLD')
+  await button(page, 'Review failure').click()
+  await button(page, 'Clear failure · Business verification').click()
+  await button(page, 'Review').click()
+  await expect(decision(page)).toContainText('PENDING')
+  await page.getByText('Business verified', { exact: true }).click()
+  await page.getByText('Rollback rehearsed', { exact: true }).click()
+  await button(page, 'Run corrected build').click()
+  await expect(decision(page)).toContainText('PENDING')
+  await expect(page.getByRole('checkbox', { checked: true })).toHaveCount(0)
+  await button(page, 'Capacity').click()
+  await button(page, '4 / 4').click()
+  await button(page, 'Evidence').click()
+  await button(page, 'History').click()
+  await expect(main(page)).toContainText('RUN-003')
+  const download = page.waitForEvent('download')
+  await button(page, 'Export JSON').click()
+  const record = JSON.parse(readFileSync(await (await download).path(), 'utf8'))
+  expect(record.runs).toHaveLength(3)
+  expect(record.runs[0].initial.execution.probes).toBeNull()
+  expect(record.runs[0].current.execution.probes).toHaveLength(4)
+  expect(record.runs[0].current.recommendation.decision).toBe('HOLD')
+  expect(record.runs[1].initial.recommendation.decision).toBe('PENDING')
+  expect(record.runs[1].current.recommendation.decision).toBe('GO')
+  expect(record.runs[1].current.execution.results).toHaveLength(125)
+  expect(record.runs[1].changes).toHaveLength(2)
+  expect(record.runs[2].current.proof.business).toBe('missing')
+  expect(record.staffing.teams[0].gap).toBe(2)
+  expect(record.events.some((e: { action: string }) => e.action.includes('failed'))).toBe(true)
+  await button(page, 'Reset').click()
+  await initial(page)
+  await button(page, 'Capacity').click()
+  await expect(button(page, '6 / 2')).toHaveAttribute('aria-pressed', 'true')
+})
+test('A08–09 ledger filters, trace links, SQL, policy and cleared selections', async ({ page }) => {
+  await open(page)
+  await button(page, 'Evidence').click()
+  const rows = page.getByRole('table', { name: 'Regression results' }).locator('tbody tr')
+  await expect(rows).toHaveCount(125)
+  await button(page, 'Failures only').click()
+  await expect(rows).toHaveCount(2)
+  await page.getByLabel('Suite', { exact: true }).selectOption('date')
+  await expect(rows).toHaveCount(1)
+  await page.getByRole('searchbox').fill('q-empty')
+  await expect(main(page)).toContainText('No matching cases')
+  await button(page, 'Clear filters').click()
+  await page.getByRole('searchbox').fill('m-2048')
+  await expect(rows).toHaveCount(7)
+  await button(page, 'PLAN-01').click()
+  await expect(main(page)).toContainText('First mismatch')
+  await button(page, 'Evidence').click()
+  await expect(rows).toHaveCount(7)
+  await button(page, 'Clear filters').click()
+  await button(page, 'T02').click()
+  await expect(main(page)).toContainText('M-1042')
+  await button(page, 'Evidence').click()
+  await button(page, 'SQL').click()
+  await expect(main(page)).toContainText('Verified SQLite example · run separately')
+  for (const name of ['plan', 'status', 'quality']) {
+    await button(page, name + '.sql').click()
+    expect((await page.locator('pre').textContent())?.trim()).toBe(
+      readFileSync('sql/' + name + '.sql', 'utf8').trim(),
+    )
+    await expect(page.getByRole('table').locator('tbody tr')).toHaveCount(
+      name === 'plan' ? 12 : name === 'status' ? 6 : 8,
+    )
+  }
+  await button(page, 'Policy').click()
+  await expect(main(page)).toContainText('ST-26')
+  await button(page, 'Reset').click()
+  await button(page, 'Evidence').click()
+  await expect(rows).toHaveCount(125)
+})
+test('A06–07 independent details, filters and planning notes', async ({ page }) => {
+  await open(page)
+  await button(page, 'All releases').click()
+  for (const word of ['313/320', '3 open critical', 'HOLD · 2', 'GO · 1', 'CONDITIONAL · 1'])
+    await expect(main(page)).toContainText(word)
+  await button(page, 'HOLD · 2').click()
+  await expect(main(page)).toContainText('313/320')
+  await button(page, 'All · 4').click()
+  for (const [release, reason] of [
+    ['Open Enrollment', 'PLAN-01'],
+    ['Member Portal Update', 'EX-11'],
+    ['Provider Integration', 'Provider team'],
+    ['Reporting Enhancement', 'EX-24'],
+  ]) {
+    await main(page)
+      .getByRole('button', { name: new RegExp(release) })
+      .click()
+    await expect(main(page)).toContainText(reason)
+    await button(page, 'Release brief').click()
+    await expect(page.getByRole('article')).toContainText(release)
+    await button(page, 'All releases').click()
+  }
+  await button(page, 'Capacity').click()
+  for (const [choice, gaps] of [
+    ['6 / 2', ['0 h', '2 h']],
+    ['4 / 4', ['2 h', '0 h']],
+    ['5 / 3', ['1 h', '1 h']],
+  ] as const) {
+    await button(page, choice).click()
+    await expect(page.locator('tbody td:last-child')).toHaveText([...gaps])
+  }
+  await button(page, 'Review').click()
+  await initial(page)
+  await button(page, 'Release brief').click()
+  await expect(page.getByRole('article')).toContainText('Each team is short 1 h')
+  await expect(button(page, 'Print / Save PDF')).toBeVisible()
+})
+test('A11 small-screen secondary controls stay contained', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await open(page)
+  for (const label of [
+    'Evidence',
+    'SQL',
+    'quality.sql',
+    'History',
+    'Checks',
+    'Policy',
+    'Capacity',
+    'All releases',
+    'Review',
+    'Release brief',
+  ]) {
+    await button(page, label).click()
+    await layout(page)
+  }
+})
+test('A12 single-page US Letter briefs and current decisions', async ({ page }) => {
+  await open(page)
+  mkdirSync('artifacts', { recursive: true })
+  for (const [build, decision] of [
+    ['A', 'HOLD'],
+    ['B', 'GO'],
+  ]) {
+    if (build === 'B') {
+      await button(page, 'Run corrected build').click()
+      await page.getByText('Business verified', { exact: true }).click()
+      await page.getByText('Rollback rehearsed', { exact: true }).click()
+    }
+    await page.emulateMedia({ media: 'print' })
+    const brief = page.getByRole('article')
+    await expect(brief).toContainText(decision)
+    await expect(brief).toContainText('No affiliation')
+    await expect(page.getByRole('navigation')).toHaveCount(0)
+    const pdf = await page.pdf({
+      path: 'artifacts/Release_Brief_' + build + '.pdf',
+      preferCSSPageSize: true,
+      printBackground: true,
+    })
+    const data = pdf.toString('latin1')
+    expect(data.match(/\/Type\s*\/Page\b/g)).toHaveLength(1)
+    expect(data).toMatch(/\/MediaBox\s*\[0 0 612 792\]/)
+    await page.emulateMedia({ media: 'screen' })
+  }
+})

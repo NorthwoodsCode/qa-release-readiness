@@ -1,0 +1,31 @@
+{
+  "name": "qa-release-readiness",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=24.0.0" },
+  "scripts": {
+    "dev": "node scripts/serve.mjs --dev",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run tests/domain.test.ts",
+    "test:sql": "node scripts/sql.mjs",
+    "build": "node scripts/build.mjs",
+    "preview": "node scripts/serve.mjs",
+    "test:e2e": "playwright test",
+    "verify": "node scripts/verify.mjs",
+    "package": "npm run verify && node scripts/package.mjs"
+  },
+  "dependencies": {
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.1",
+    "@types/node": "26.6.12",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "esbuild": "0.28.2",
+    "typescript": "6.0.3",
+    "vitest": "5.1.2"
+  }
+}

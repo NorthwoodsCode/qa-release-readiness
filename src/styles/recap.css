@@ -408,6 +408,8 @@
 @media print {
   .application.with-recap {
     display: block;
+    /* Keep line wrapping consistent on Letter paper across desktop and CI. */
+    font-family: Arial, 'Liberation Sans', sans-serif;
   }
   .with-recap header {
     position: static;

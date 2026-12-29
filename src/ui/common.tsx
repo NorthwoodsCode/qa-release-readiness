@@ -28,6 +28,9 @@ const shapes = {
   download: 'M12 3v12 M7 10l5 5 5-5 M4 16v5h16v-5',
   eye: 'M2 12Q12 -4 22 12Q12 28 2 12 M12 9a3 3 0 1 0 .01 0',
   calendar: 'M4 5h16v16H4z M4 10h16 M8 3v4 M16 3v4',
+  records: 'M4 6a8 3 0 1 0 16 0a8 3 0 1 0 -16 0 M4 6v12a8 3 0 0 0 16 0V6 M4 12a8 3 0 0 0 16 0',
+  api: 'M7 6l-5 6 5 6 M17 6l5 6-5 6 M14 4l-4 16',
+  portal: 'M3 4h18v13H3z M12 17v4 M7 21h10',
   dot: 'M12 3a9 9 0 1 0 .01 0',
 }
 export function Icon({ name, size = 18 }: { name: keyof typeof shapes; size?: number }) {

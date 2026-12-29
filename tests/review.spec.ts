@@ -308,3 +308,65 @@ test('A12 single-page US Letter briefs and current decisions', async ({ page }) 
     await page.emulateMedia({ media: 'screen' })
   }
 })
+
+test('Decision recap follows the selected evidence and prints a single Letter page', async ({
+  page,
+  context,
+}) => {
+  await context.setOffline(true)
+  await page.goto(offline)
+  const click = async (name: string) => button(page, name).first().click()
+  await click('All releases')
+  await expect(button(page, 'Decision recap')).toHaveCount(0)
+  await click('Review')
+  await click('Run corrected build')
+  const recap = page.getByRole('article', { name: 'Open Enrollment decision recap' })
+  async function check(decision: string) {
+    await click('All releases')
+    await click('Decision recap')
+    await expect(recap.getByRole('img', { name: /123 passed and 2 failed/ })).toBeVisible()
+    await expect(recap.locator('.squares .pass')).toHaveCount(123)
+    await expect(recap.locator('.squares .fail')).toHaveCount(2)
+    await expect(recap.locator('.flow .diverges')).toContainText('Eligibility API')
+    await expect(recap.locator('.path .badge')).toHaveText(['HOLD', 'PENDING', decision])
+    await expect(recap.getByText('Verified fixed in B', { exact: true })).toHaveCount(2)
+    await expect(recap).toContainText('0/4')
+    await expect(recap).toContainText('4/4')
+    await page.emulateMedia({ media: 'print' })
+    await expect(recap).toBeVisible()
+    await expect(recap).toContainText('No affiliation')
+    await expect(page.getByRole('navigation')).toHaveCount(0)
+    await expect(button(page, 'Back to releases')).toHaveCount(0)
+    const pdf = await page.pdf({
+      path: decision === 'GO' ? 'artifacts/Decision_Recap.pdf' : undefined,
+      preferCSSPageSize: true,
+      printBackground: true,
+    })
+    expect(pdf.toString('latin1').match(/\/Type\s*\/Page\b/g)).toHaveLength(1)
+    expect(pdf.toString('latin1')).toMatch(/\/MediaBox\s*\[0 0 612 792\]/)
+    await page.emulateMedia({ media: 'screen' })
+  }
+  await check('PENDING')
+  await click('Review')
+  await page.getByText('Business verified', { exact: true }).click()
+  await page.getByText('Rollback rehearsed', { exact: true }).click()
+  await check('GO')
+  await expect(recap).toContainText('Next · Release Manager')
+  for (const [width, height] of [
+    [1280, 800],
+    [1024, 768],
+    [768, 1024],
+    [390, 844],
+  ]) {
+    await page.setViewportSize({ width, height })
+    await layout(page)
+  }
+  await click('Back to releases')
+  await click('Evidence')
+  await click('Checks')
+  await click('Simulate failure · Rollback rehearsal')
+  await check('HOLD')
+  await expect(recap).toContainText('Rollback rehearsal · failed')
+  await click('Reset')
+  await initial(page)
+})

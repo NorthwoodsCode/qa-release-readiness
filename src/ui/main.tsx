@@ -13,6 +13,7 @@ import {
 } from '../state/session'
 import { Context, Icon, Mark, Toolbar, Export } from './common'
 import { Review } from './review'
+import { Recap } from './recap'
 import { Brief, Capacity, Details, Portfolio } from './portfolio'
 import { Evidence } from './evidence'
 
@@ -56,7 +57,7 @@ function App() {
   const page = s.page
   return (
     <Context.Provider value={{ s, send }}>
-      <div className="application">
+      <div className={page === 'Decision recap' ? 'application with-recap' : 'application'}>
         <header>
           <div className="wrap">
             <div className="brand">
@@ -67,7 +68,11 @@ function App() {
               {tabs.map((t) => (
                 <button
                   key={t}
-                  aria-current={(page === 'Details' ? 'All releases' : page) === t ? 'page' : undefined}
+                  aria-current={
+                    (page === 'Details' || page === 'Decision recap' ? 'All releases' : page) === t
+                      ? 'page'
+                      : undefined
+                  }
                   onClick={() => send({ type: 'navigate', page: t })}
                 >
                   <Icon name={t} />
@@ -92,6 +97,7 @@ function App() {
         </div>
         <main className="wrap" ref={main} tabIndex={-1} key={resetKey}>
           {page === 'Review' && <Review />}
+          {page === 'Decision recap' && <Recap />}
           {page === 'All releases' && <Portfolio />}
           {page === 'Capacity' && <Capacity />}
           {page === 'Evidence' && <Evidence />}
@@ -146,9 +152,11 @@ function App() {
           )}
         </main>
       </div>
-      <div className={page === 'Release brief' ? 'printView shown' : 'printView'}>
-        <Brief />
-      </div>
+      {page !== 'Decision recap' && (
+        <div className={page === 'Release brief' ? 'printView shown' : 'printView'}>
+          <Brief />
+        </div>
+      )}
     </Context.Provider>
   )
 }

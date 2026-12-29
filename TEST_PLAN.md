@@ -23,7 +23,7 @@ Run `npm run package` to reproduce the automated checks and generate `artifacts/
 | A09 | SQLite and parity checks passed. A matched five of six layer rows and two of three status rows. B matched every row. Each run classified one missing, duplicate, unexpected and null actual. Browser query text matched the files. |
 | A10 | Chromium passed both repository-subpath and offline file walkthroughs and reloads. No unexpected requests or console errors. |
 | A11 | Touch-emulated Chromium passed at 1440×900, 1280×800, 1024×768, 768×1024 and 390×844. Visual inspection covered reading order and labels. Browser checks cover primary controls, focus, empty results, fit and overflow. No physical Android device was tested. |
-| A12 | Chromium produced one Letter page each for A HOLD and confirmed B GO. Visual review of rendered pages confirmed legibility, complete text, disclosure and absence of navigation. |
+| A12 | Chromium produced one Letter page each for A HOLD and confirmed B GO. Playwright also verified a one-page decision recap for PENDING, GO and a failed rollback rehearsal (HOLD). The visual trace follows the API mismatch. Each of the 125 squares corresponds to a regression result. Visual review of rendered samples confirmed legibility, complete text, disclosure and absence of navigation. |
 | A13 | Clean npm installation, build, both preview commands and HTML byte comparison passed. The packaging script checked every allowlisted file and opened the extracted site offline. CI configuration checks tracked output freshness. Hosted execution and publication are outside this local run. |
 
 ## Traceability and recovery

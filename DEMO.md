@@ -2,6 +2,8 @@
 
 **Independent simulation · Synthetic data**
 
+Open [the dashboard](docs/index.html) locally and choose **Reset**. Use landscape orientation. The walkthrough takes 75–90 seconds. Leave the two confirmations unchecked until the corrected build has run.
+
 Start on Review with Build A. At 98.4%, 123 of 125 checks pass. M-2048 is active in both columns. The accepted supplemental election says Select Plus and the portal says Select. Both open defects are critical.
 
 | Tap | Action | What to look for |
@@ -14,6 +16,20 @@ Start on Review with Build A. At 98.4%, 123 of 125 checks pass. M-2048 is active
 | 6 | **Rollback rehearsed** | Record the Operations check of stable ST-26 and monitoring. QA recommends GO to the Release Manager. |
 | 7 | **All releases** | Provider Integration stays on HOLD at 99.1% for a wrong dependent. Member Portal Update gets GO at 96.2% with a tested workaround and accepted exception. |
 
-Allow 75–90 seconds. Reset restores the opening comparison. **Review** returns to the investigation. **Compare A/B** shows the two changed cases. **Evidence → Checks** simulates a failure. Clear the failure and record a new confirmation to recover. **Capacity** shows how shifting two hours changes the next verification window. **Release brief** opens the on-screen handout.
+## Show the evidence behind the recommendation
+
+After the seventh tap, **Decision recap** shows the trace, corrected answers and current recommendation together. **Print / Save PDF** makes a one-page copy. Each square in the grid represents one of the 125 regression cases. The two crosses are the failures in Build A.
+
+![The API is the first point where Select Plus becomes Select.](media/plan-trace.png)
+
+| Follow-up question | Show this in the demo |
+| --- | --- |
+| How do we know the source was correct? | **Evidence → SQL → plan.sql**. On January 1, only the supplemental product differs. Compare P with S on the same row. |
+| What changed in the retest? | **Evidence → Compare A/B**. Check both original defect IDs and the two changed cases. The original HOLD is preserved. |
+| What if recovery fails? | **Evidence → Checks → Simulate failure · Rollback rehearsal**. Return to **Review** to see HOLD. Clearing the failure leaves the check unconfirmed until it is recorded again. |
+| Who gets the next eight hours? | **Capacity → 4 / 4**. The provider work is covered. Enrollment needs two more hours or a later window. |
+| Can the decision be audited? | **Evidence → History** shows the sequence. **Export JSON** preserves the run, observations, roles and decisions. |
+
+**Reset** restores the opening comparison. A new B run clears prior confirmations. **Release brief** prints a recommendation for a single release. The recap covers the enrollment investigation across builds.
 
 After an authorized rollout, Operations would compare the approved synthetic lookup with the expected result. A discrepancy would stop rollout, trigger Release Manager notification, disable the change or restore ST-26, and require a recheck and a permanent regression case.

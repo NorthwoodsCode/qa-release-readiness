@@ -1,7 +1,8 @@
+import { Trace, FixComparison } from './recap'
 import { useSession, Icon, DecisionBand, BriefButton, RunButton, Table, Toolbar } from './common'
-import { dates, last, linkedDefects, runbook, acceptance } from '../state/session'
+import { dates, last, runbook, acceptance } from '../state/session'
 import { assess, count, gateNames, gates, metrics, roles } from '../domain/decision'
-import { codes, intervals, labels, records } from '../domain/engine'
+import { intervals, labels } from '../domain/engine'
 import { defects } from '../fixtures/releases'
 import { segments, election } from '../fixtures/source'
 import type { CaseResult, Release, Product } from '../domain/types'
@@ -90,40 +91,6 @@ function Comparison({ item }: { item: CaseResult }) {
     </>
   )
 }
-export function Trace({ item }: { item: CaseResult }) {
-  const source = codes(records(segments, item.person, item.asOf))
-  const stages = [
-    ['Accepted election', item.expected],
-    ['Dated records', source],
-    ['Eligibility API', item.api],
-    ['Member portal', item.api],
-  ]
-  const first = stages.findIndex((x) => x[1] !== item.expected)
-  return (
-    <>
-      <ol className="trace">
-        {stages.map(([name, value], i) => (
-          <li key={name} className={value !== item.expected ? 'mismatch' : ''}>
-            <span>
-              <i>{i + 1}</i>
-              {name}
-            </span>
-            <strong>
-              {planName(value[1])} ({value[1]})
-            </strong>
-            <span className={value !== item.expected ? 'bad' : 'good'}>
-              {i === first ? 'First mismatch' : value !== item.expected ? 'Echoes API' : 'Match'}
-            </span>
-          </li>
-        ))}
-      </ol>
-      <p className="small">
-        Select ended Dec 31. Select Plus took effect Jan 1. Build A picks the outgoing segment on the switch
-        date.
-      </p>
-    </>
-  )
-}
 export function Probes({ row }: { row: Release }) {
   const probes = row.execution!.probes
   if (!probes) return <p>Focused probes have not run.</p>
@@ -192,7 +159,14 @@ function Investigation({ row }: { row: Release }) {
           {probes ? (
             <Probes row={row} />
           ) : s.stage === 'trace' ? (
-            <Trace item={item} />
+            <>
+              <Trace item={item} />
+              <p className="trace-note">
+                {item.outcome === 'fail'
+                  ? 'Select ended Dec 31. The API still returns it on Jan 1, the day Select Plus takes effect.'
+                  : 'The approved plan, dated records, API and portal agree on this date.'}
+              </p>
+            </>
           ) : (
             <Comparison item={item} />
           )}
@@ -396,7 +370,7 @@ export function Confirmations({ row, failures = false }: { row: Release; failure
   )
 }
 function Retest({ row }: { row: Release }) {
-  const { send } = useSession(),
+  const { s, send } = useSession(),
     rec = assess(row),
     run = row.execution!
   return (
@@ -404,22 +378,8 @@ function Retest({ row }: { row: Release }) {
       <div className="grid">
         <section className="panel investigation">
           <div className="eyebrow">Retest · {run.id}</div>
-          <h2>Corrected lookup results</h2>
-          {linkedDefects(row).map((d) => (
-            <div className="fix" key={d.id}>
-              <span className={d.result.outcome === 'pass' ? 'good' : 'bad'}>
-                <Icon name={d.result.outcome === 'pass' ? 'GO' : 'fail'} />
-                {d.id} · {d.status}
-              </span>
-              <h3>{d.result.person} · Jan 1, 2027</h3>
-              <p>
-                {d.result.suite === 'plan'
-                  ? 'Supplemental plan · ' + planName(d.result.api[1])
-                  : 'Eligibility · ' + d.result.portal}{' '}
-                · {d.result.outcome === 'pass' ? 'Matches expectation' : 'Mismatch'}
-              </p>
-            </div>
-          ))}
+          <h2>January 1 results before and after the fix</h2>
+          <FixComparison before={s.runs[0].current} after={row} />
           <div className="verdict">
             {(['plan', 'date', 'probe'] as const).map((suite, i) => {
               const m = metrics(

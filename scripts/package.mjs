@@ -31,6 +31,11 @@ try {
   await click('All releases')
   await page.getByText(/315\/320/).waitFor()
   await save('portfolio')
+  await click('Decision recap')
+  // Use the real confirmed run for the README, without a second set of fixture values.
+  await page.setViewportSize({ width: 1280, height: 1500 })
+  await page.locator('.recap-intro').screenshot({ path: 'media/plan-trace.png' })
+  await page.locator('.recap-outcome').screenshot({ path: 'media/retest.png' })
   const count = python(['scripts/pack.py', archive, unpacked]).trim()
   await page.goto(pathToFileURL(join(unpacked, 'docs', 'index.html')).href)
   await page.getByText('Exact plan · Fail').waitFor()

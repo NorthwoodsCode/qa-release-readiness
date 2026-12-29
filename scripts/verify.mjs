@@ -42,7 +42,7 @@ const report = [
   '- ' +
     stats.expected +
     ' Chromium tests passed. No skips or retries. Touch layouts covered 1440×900, 1280×800, 1024×768, 768×1024 and 390×844.',
-  '- Repository subpath and disconnected file walkthroughs passed. Both Letter PDFs have one page.',
+  '- Repository subpath and disconnected file walkthroughs passed. Both release briefs and the decision recap fit on one Letter page each. The recap was tested with PENDING, GO and HOLD.',
   '- Site and offline HTML are byte-identical. SHA-256 ' +
     createHash('sha256').update(html).digest('hex') +
     '.',

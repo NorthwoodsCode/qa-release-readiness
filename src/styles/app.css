@@ -1,3 +1,4 @@
+@import './recap.css';
 :root {
   --ink: #102f3e;
   --teal: #00685f;
@@ -407,8 +408,7 @@ main {
   grid-template-rows: auto repeat(3, 1fr);
   margin-bottom: 15px;
 }
-.compare > div,
-.trace li {
+.compare > div {
   display: grid;
   align-items: center;
   gap: 8px;
@@ -436,7 +436,6 @@ main {
 .compare strong,
 .compare [role='cell'] span,
 .verdict span,
-.trace li > span:first-child,
 .fix > span {
   display: flex;
   align-items: center;
@@ -517,30 +516,6 @@ summary {
 }
 .guide {
   margin-top: 8px;
-}
-.trace {
-  list-style: none;
-  flex: 1;
-  padding: 0;
-}
-.trace li {
-  grid-template-columns: 1.26fr 1fr 0.92fr;
-  padding: 10px;
-  font-size: 14px;
-}
-.trace li:last-child {
-  border: none;
-}
-.trace i {
-  border: 1px solid #b9cdd3;
-  border-radius: 100%;
-  font-style: normal;
-  font-weight: 650;
-  font-size: 12px;
-  width: 22px;
-  height: 22px;
-  display: grid;
-  place-items: center;
 }
 .rule,
 .hint {
@@ -866,9 +841,6 @@ pre {
     min-height: 49px;
     font-size: 14px;
   }
-  .trace li {
-    padding-inline: 5px;
-  }
   .calendar {
     margin-bottom: 10px;
   }
@@ -1109,14 +1081,6 @@ pre {
   .verdict {
     font-size: 12px;
     padding-inline: 0;
-  }
-  .trace li {
-    grid-template-columns: 1fr 1fr;
-    padding: 8px;
-    font-size: 13px;
-  }
-  .trace li > span:first-child {
-    grid-column: 1/-1;
   }
   .releaseList button {
     grid-template-columns: 1fr auto;

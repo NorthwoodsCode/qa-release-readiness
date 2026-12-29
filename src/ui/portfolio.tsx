@@ -21,6 +21,12 @@ export function Portfolio() {
   return (
     <>
       <Toolbar title="All releases" over="2027 Dental · Portfolio">
+        {last(s).build === 'B' && (
+          <button className="run" onClick={() => send({ type: 'navigate', page: 'Decision recap' })}>
+            <Icon name="trace" />
+            Decision recap
+          </button>
+        )}
         <Export />
       </Toolbar>
       <div className="panel aggregate">

@@ -12,7 +12,7 @@ export const disclosure =
   'No affiliation with or endorsement by Delta Dental of Wisconsin. All records, defects, systems, metrics and release decisions are fictional.'
 export const tabs = ['Review', 'All releases', 'Capacity', 'Evidence'] as const
 export const evidenceTabs = ['Ledger', 'Compare A/B', 'History', 'SQL', 'Policy', 'Checks'] as const
-type Page = (typeof tabs)[number] | 'Details' | 'Release brief' | 'About'
+type Page = (typeof tabs)[number] | 'Details' | 'Release brief' | 'Decision recap' | 'About'
 type Section = (typeof evidenceTabs)[number]
 type Stage = 'plan' | 'trace' | 'date' | 'probe' | 'retest'
 type LogEntry = {

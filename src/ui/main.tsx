@@ -17,6 +17,57 @@ import { Recap } from './recap'
 import { Brief, Capacity, Details, Portfolio } from './portfolio'
 import { Evidence } from './evidence'
 
+const themeKey = 'qa-release-readiness.theme'
+const themes = {
+  light: { name: 'Light', icon: 'sun' },
+  dark: { name: 'Dark', icon: 'moon' },
+  aspirus: { name: 'Aspirus', icon: 'leaf' },
+} as const
+type Theme = keyof typeof themes
+
+function savedTheme(): Theme {
+  try {
+    const value = localStorage.getItem(themeKey)
+    if (value === 'dark' || value === 'aspirus') return value
+  } catch {
+    // Offline files and restricted browsers may block storage.
+  }
+  return 'light'
+}
+
+function ThemePicker() {
+  const [theme, setTheme] = useState(savedTheme)
+  useLayoutEffect(() => {
+    document.documentElement.dataset.theme = theme
+  }, [theme])
+  function choose(value: Theme) {
+    setTheme(value)
+    try {
+      localStorage.setItem(themeKey, value)
+    } catch {
+      // The current tab still uses the selected theme.
+    }
+  }
+  return (
+    <div className="theme-picker">
+      <Icon name={themes[theme].icon} />
+      <select
+        aria-label="Theme"
+        title="Theme"
+        value={theme}
+        onChange={(event) => choose(event.currentTarget.value as Theme)}
+      >
+        {Object.entries(themes).map(([value, { name }]) => (
+          <option key={value} value={value}>
+            {name}
+          </option>
+        ))}
+      </select>
+      <Icon name="down" size={16} />
+    </div>
+  )
+}
+
 function App() {
   const [s, dispatch] = useReducer(reduce, undefined, fresh)
   const [resetKey, reset] = useState(0)
@@ -86,8 +137,9 @@ function App() {
             <div className="utility">
               <button className="simulation" onClick={() => send({ type: 'navigate', page: 'About' })}>
                 <Icon name="info" size={16} />
-                <span>Independent simulation · Synthetic data</span>
+                <span>Independent simulation&nbsp;· Synthetic data</span>
               </button>
+              <ThemePicker />
               <button className="quiet reset" onClick={() => send({ type: 'reset' })}>
                 <Icon name="reset" />
                 Reset

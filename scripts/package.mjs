@@ -21,6 +21,12 @@ try {
   await page.goto(pathToFileURL(resolve(offline)).href)
   await page.getByText('Exact plan · Fail').waitFor()
   await save('opening')
+  const theme = page.getByRole('combobox', { name: 'Theme' })
+  for (const value of ['dark', 'aspirus']) {
+    await theme.selectOption(value)
+    await save('opening-' + value)
+  }
+  await theme.selectOption('light')
   for (const label of ['Trace plan', 'Next defect', 'Test all 4 start dates', 'Run corrected build'])
     await click(label)
   await page.getByText('Business verified', { exact: true }).click()

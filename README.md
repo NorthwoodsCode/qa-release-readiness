@@ -6,9 +6,9 @@ This dashboard helps QA teams decide whether to recommend a release by showing w
 
 **2027 Dental Open Enrollment · Independent simulation · Synthetic data**
 
-[Open the offline demo](docs/index.html) · [Follow the 90-second walkthrough](DEMO.md) · [Inspect the test plan](TEST_PLAN.md)
+[Open the live demo](https://northwoodscode.github.io/qa-release-readiness/) · [Follow the 90-second walkthrough](DEMO.md) · [Inspect the test plan](TEST_PLAN.md)
 
-On GitHub, download the raw HTML file and open it in a browser. The demo runs without installation or Wi-Fi.
+For an offline demo, download the raw [HTML file](docs/index.html) and open it in a browser. The demo runs without installation or Wi-Fi.
 
 ![Build A passes 123 of 125 checks. The accepted election and dated records say Select Plus. The API first returns Select and the member portal repeats it.](media/plan-trace.png)
 
@@ -34,7 +34,13 @@ The **Release Manager** owns the rollout decision. After a retest, **All release
 
 **Try the staffing decision.** In **Capacity**, give Provider Integration its full four hours. Enrollment now lacks two hours. The planning note changes while completed results stay intact.
 
-[Opening dashboard](media/opening.png) · [Case-level A/B comparison](media/comparison.png) · [Four-release portfolio](media/portfolio.png)
+[Case-level A/B comparison](media/comparison.png) · [Four-release portfolio](media/portfolio.png)
+
+## Dashboard themes
+
+Use the selector next to **Reset** to switch between [Light](media/opening.png), [Dark](media/opening-dark.png) and [Aspirus](media/opening-aspirus.png) during a review. Light is the default. The browser remembers the theme when local storage is available. Reset clears the review and keeps your theme. Printed briefs and recaps always use the light palette.
+
+The Aspirus theme uses the two greens, blue and white from [Aspirus Health’s public logo](https://www.aspirus.org/Uploads/Public/Images/Design/Aspirus_Logo2021_Hrz_rgb.svg). Pale backgrounds and darker green text improve readability. This independent demo has no affiliation with Aspirus Health.
 
 ## Reproduce the evidence
 

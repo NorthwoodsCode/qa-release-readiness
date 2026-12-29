@@ -26,6 +26,8 @@ Run `npm run package` to reproduce the automated checks and generate `artifacts/
 | A12 | Chromium produced one Letter page each for A HOLD and confirmed B GO. Playwright also verified a one-page decision recap for PENDING, GO and a failed rollback rehearsal (HOLD). The visual trace follows the API mismatch. Each of the 125 squares corresponds to a regression result. Visual review of rendered samples confirmed legibility, complete text, disclosure and absence of navigation. |
 | A13 | Clean npm installation, build, both preview commands and HTML byte comparison passed. The packaging script checked every allowlisted file and opened the extracted site offline. CI configuration checks tracked output freshness. Hosted execution and publication are outside this local run. |
 
+The theme checks cover keyboard selection, the Aspirus palette, switching during a review, Reset, reload and offline use with storage blocked. The header is checked around layout breakpoints. The print checks start in Dark and Aspirus to verify that the handouts still use light paper.
+
 ## Traceability and recovery
 
 | Rule | Reproduction in A | Retest in B |

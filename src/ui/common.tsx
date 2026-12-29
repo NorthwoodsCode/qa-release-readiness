@@ -11,6 +11,10 @@ const shapes = {
   Capacity: 'M3 20V9h4v11z M10 20V4h4v16z M17 20v-7h4v7z',
   Evidence: 'M13 3H5v18h14V9z M13 3v6h6 M8 13h8 M8 17h5',
   reset: 'M3 4v6h6 M3 10a9 9 0 1 1 2 8',
+  sun: 'M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0 M12 2v2 M12 20v2 M2 12h2 M20 12h2 M5 5l1.4 1.4 M17.6 17.6 19 19 M5 19l1.4-1.4 M17.6 6.4 19 5',
+  moon: 'M20.5 14.1A9 9 0 0 1 9.9 3.5a9 9 0 1 0 10.6 10.6Z',
+  leaf: 'M5.5 18.5C-1 6 13 7 21 3c0 12-4 19-15.5 15.5ZM3 21l12-11',
+  down: 'M6 9l6 6 6-6',
   compare: 'M4 7h16l-4-4 M20 17H4l4 4',
   play: 'M6 4v16l14-8z',
   print: 'M6 9V3h12v6 M6 17H3V9h18v8h-3 M6 14h12v7H6z',
@@ -61,7 +65,7 @@ export function Badge({ value }: { value: Decision }) {
 export function Mark() {
   return (
     <svg width="38" height="38" viewBox="0 0 38 38" aria-hidden="true">
-      <rect width="38" height="38" rx="10" fill="#102F3E" />
+      <rect width="38" height="38" rx="10" fill="var(--mark)" />
       <path
         d="M8 16L16 24L30 10"
         stroke="white"
@@ -70,7 +74,7 @@ export function Mark() {
         strokeLinejoin="round"
         fill="none"
       />
-      <path d="M18 30L30 18" stroke="#66dbc4" strokeWidth="3.5" strokeLinecap="round" />
+      <path d="M18 30L30 18" stroke="var(--mark-stripe)" strokeWidth="3.5" strokeLinecap="round" />
     </svg>
   )
 }

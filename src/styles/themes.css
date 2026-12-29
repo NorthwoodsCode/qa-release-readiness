@@ -1,0 +1,106 @@
+/* The light palette also supplies the printable brief and decision recap. */
+:root {
+  --ink: #102f3e;
+  --body: #3d5867;
+  --muted: #506776;
+  --line: #d7e2e6;
+  --paper: #fff;
+  --bg: #f2f6f7;
+  --inset-bg: #eef3f5;
+  --control-line: #c7d6db;
+  --hover: #edf5f5;
+  --focus: #1269af;
+  --accent: #00685f;
+  --action: var(--accent);
+  --accent-hover: #004f48;
+  --accent-soft: #e5f6f1;
+  --accent-line: #8cbdb5;
+  --on-fill: #fff;
+  --red: #aa3327;
+  --blush: #fff1ee;
+  --amber: #885000;
+  --amber-soft: #fff2d8;
+  --pending: #315d82;
+  --pending-soft: #e6f1fb;
+  --bar-alt: #ba731b;
+  --hours-alt: var(--ink);
+  --code-bg: var(--ink);
+  --code-text: #d2f4ef;
+  --mark: var(--ink);
+  --mark-stripe: #66dbc4;
+  --banner: var(--ink);
+  --banner-text: #fff;
+  --banner-muted: #c3d5dd;
+  --banner-line: #41606b;
+  --banner-good: #73e2cf;
+  --banner-hold: #ffac9b;
+  --banner-wait: #ffd68f;
+  --map-pass: #6cd4c0;
+  --map-fail: #ffad95;
+  --map-cross: #782314;
+}
+
+@media screen {
+  :root[data-theme='dark'] {
+    color-scheme: dark;
+    --ink: #edf5fa;
+    --body: #c1d3de;
+    --muted: #a2b9c8;
+    --line: #314655;
+    --paper: #142530;
+    --bg: #0a151e;
+    --inset-bg: #0e1d27;
+    --control-line: #466171;
+    --hover: #213a49;
+    --focus: #91ccff;
+    --accent: #70e3cf;
+    --accent-hover: #92efde;
+    --accent-soft: #153c3d;
+    --accent-line: #418a82;
+    --on-fill: #082129;
+    --red: #ffab9f;
+    --blush: #422932;
+    --amber: #ffda93;
+    --amber-soft: #44351f;
+    --pending: #add7ff;
+    --pending-soft: #203c54;
+    --bar-alt: #f5b860;
+    --hours-alt: #9abbdc;
+    --code-bg: #08131a;
+    --mark: #19535a;
+    --banner: #1c3b4d;
+    --banner-line: #496575;
+  }
+
+  /* Aspirus Health's RGB mark uses #73c054, #00883e, #004989 and white.
+     Use a deeper green for small type on the tinted surfaces. */
+  :root[data-theme='aspirus'] {
+    --ink: #004989;
+    --body: #314d60;
+    --muted: #496173;
+    --line: #d5e6d4;
+    --bg: #f3faef;
+    --inset-bg: #eaf5e5;
+    --control-line: #b8d2bc;
+    --hover: #e7f5df;
+    --focus: var(--ink);
+    --accent: #006c31;
+    --action: #00883e;
+    --accent-hover: #00632d;
+    --accent-soft: #e6f5df;
+    --accent-line: #73c054;
+    --code-bg: #003464;
+    --code-text: #f3faef;
+    --mark-stripe: var(--accent-line);
+    --banner: #dcf0d4;
+    --banner-text: var(--ink);
+    --banner-muted: #3b5865;
+    --banner-line: #a0c99c;
+    --banner-good: var(--accent);
+    --banner-hold: var(--red);
+    --banner-wait: var(--amber);
+    --map-pass: var(--action);
+    --map-fail: var(--red);
+    --map-cross: #fff;
+  }
+}

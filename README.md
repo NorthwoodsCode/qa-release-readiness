@@ -1,6 +1,10 @@
-# Release Readiness · 2027 Dental Open Enrollment
+# Release Readiness
 
-**Independent simulation · Synthetic data**
+### *When passing tests don't tell the whole story.*
+
+This dashboard helps QA teams decide whether to recommend a release by showing what failed, who could be affected, and what evidence is still missing.
+
+**2027 Dental Open Enrollment · Independent simulation · Synthetic data**
 
 [Open the offline demo](docs/index.html) · [Follow the 90-second walkthrough](DEMO.md) · [Inspect the test plan](TEST_PLAN.md)
 

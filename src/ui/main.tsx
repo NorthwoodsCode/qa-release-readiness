@@ -62,7 +62,10 @@ function App() {
           <div className="wrap">
             <div className="brand">
               <Mark />
-              Release Readiness
+              <div>
+                Release Readiness
+                <small>When passing tests don't tell the whole story.</small>
+              </div>
             </div>
             <nav aria-label="Dashboard">
               {tabs.map((t) => (

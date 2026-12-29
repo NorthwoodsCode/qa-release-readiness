@@ -4,6 +4,7 @@ import { pathToFileURL } from 'node:url'
 import { resolve } from 'node:path'
 
 const offline = pathToFileURL(resolve('artifacts/Eligibility_Release_Review_Offline.html')).href
+const tagline = "When passing tests don't tell the whole story."
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
 const main = (page: Page) => page.getByRole('main')
 const decision = (page: Page) => page.getByRole('region', { name: 'Release decision' })
@@ -43,6 +44,7 @@ async function layout(page: Page) {
   expect(small).toEqual([])
 }
 async function initial(page: Page) {
+  await expect(page.getByRole('banner').getByText(tagline)).toBeInViewport({ ratio: 1 })
   await expect(main(page).getByRole('heading', { name: 'Open Enrollment · Build A' })).toBeVisible()
   for (const text of ['HOLD', '123/125', '98.4%', '2Open critical'])
     await expect(decision(page)).toContainText(text)
@@ -334,6 +336,8 @@ test('Decision recap follows the selected evidence and prints a single Letter pa
     await expect(recap).toContainText('4/4')
     await page.emulateMedia({ media: 'print' })
     await expect(recap).toBeVisible()
+    await expect(page.getByRole('banner').getByText(tagline)).toBeVisible()
+    await expect(button(page, 'Reset')).toHaveCount(0)
     await expect(recap).toContainText('No affiliation')
     await expect(page.getByRole('navigation')).toHaveCount(0)
     await expect(button(page, 'Back to releases')).toHaveCount(0)

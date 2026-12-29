@@ -201,7 +201,16 @@ header .wrap {
   font-weight: 740;
   white-space: nowrap;
 }
+header .brand small {
+  margin-top: 2px;
+  font-size: 12px;
+  line-height: 1.25;
+  letter-spacing: normal;
+  white-space: normal;
+  text-wrap: balance;
+}
 nav button {
+  white-space: nowrap;
   border: 0;
   border-radius: 0;
   color: var(--muted);
@@ -214,6 +223,7 @@ nav button[aria-current] {
   border-color: var(--teal);
 }
 .utility {
+  flex-shrink: 0;
   gap: 14px;
 }
 .simulation {
@@ -879,9 +889,6 @@ pre {
   .toolbar {
     flex-wrap: wrap;
   }
-  .simulation {
-    max-width: 158px;
-  }
   .compare > div {
     grid-template-columns: 26% 1fr 1fr;
   }
@@ -910,9 +917,6 @@ pre {
   }
   nav svg {
     display: block;
-  }
-  .simulation {
-    max-width: none;
   }
   .brand {
     font-size: 19px;
@@ -964,6 +968,11 @@ pre {
     grid-area: 1/4;
   }
 }
+@media (min-width: 740px) and (max-width: 900px) {
+  .simulation {
+    max-width: none;
+  }
+}
 @media (max-width: 650px) {
   :root {
     --pad: 16px;
@@ -977,6 +986,9 @@ pre {
     width: 30px;
     height: 30px;
   }
+  header .brand {
+    max-width: calc(100% - 80px);
+  }
   .utility {
     display: contents;
   }
@@ -987,6 +999,7 @@ pre {
   .simulation {
     order: 2;
     width: 100%;
+    max-width: none;
     min-height: 44px;
     justify-content: flex-start;
     padding: 0;

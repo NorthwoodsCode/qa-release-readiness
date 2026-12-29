@@ -22,7 +22,7 @@ try {
   await page.getByText('Exact plan · Fail').waitFor()
   await save('opening')
   const theme = page.getByRole('combobox', { name: 'Theme' })
-  for (const value of ['dark', 'aspirus']) {
+  for (const value of ['dark', 'evergreen']) {
     await theme.selectOption(value)
     await save('opening-' + value)
   }

@@ -1,7 +1,7 @@
 import matrix from '../fixtures/expected.json'
 import boundary from '../fixtures/boundary.json'
 import { segments } from '../fixtures/source'
-import type { Build, CaseResult, Product, Run, Segment } from './types'
+import type { Build, CaseResult, PlanResult, Product, Run, Segment } from './types'
 
 export const labels: Record<Product, string> = {
   U: 'Uniform Dental Benefit',
@@ -54,8 +54,15 @@ export function lookup(source: readonly Segment[], person: string, asOf: string,
   }
 }
 type Reply = ReturnType<typeof lookup>
-const byLayer = (p: string) => ('UV'.includes(p) ? 0 : 1)
-const ordered = (codes: string[]) =>
+export const productLayer = (p: Product) => (p === 'U' || p === 'V' ? 'basic' : 'supplemental')
+const byLayer = (p: Product) => (productLayer(p) === 'basic' ? 0 : 1)
+export const productForLabel = (label: string) =>
+  (Object.keys(labels) as Product[]).find((key) => labels[key] === label)
+function labelOrder(label: string) {
+  const product = productForLabel(label)
+  return product ? byLayer(product) : 2
+}
+const ordered = (codes: Product[]) =>
   [...codes].sort((a, b) => byLayer(a) - byLayer(b) || (a === b ? 0 : a < b ? -1 : 1)).join('') || '-'
 export const codes = (rows: Segment[]) => ordered(rows.map((s) => s.product))
 export function portal(api: Reply) {
@@ -83,7 +90,7 @@ export function checkPlan(
   expected: string,
   api: Reply,
   view = portal(api),
-): CaseResult {
+): PlanResult {
   const products = expected === '-' ? [] : ([...expected] as Product[])
   const actual = codes(api.rows)
   const expectedActive = products.length > 0
@@ -91,7 +98,7 @@ export function checkPlan(
     person: api.person === person && view.person === person && api.rows.every((s) => s.person === person),
     date: api.asOf === date(asOf) && view.asOf === asOf,
     active: api.active === expectedActive && view.active === api.active,
-    layers: api.rows.every((s) => s.layer === (byLayer(s.product) ? 'supplemental' : 'basic')),
+    layers: api.rows.every((s) => s.layer === productLayer(s.product)),
     unique: api.valid && new Set(api.rows.map((s) => s.layer)).size === api.rows.length,
     products: actual === ordered(products),
     labels: JSON.stringify([...view.labels].sort()) === JSON.stringify(products.map((p) => labels[p]).sort()),
@@ -104,7 +111,10 @@ export function checkPlan(
     caseId,
     suite: 'plan',
     api: actual,
-    portal: view.labels.join(' + ') || 'None',
+    apiActive: api.active,
+    portalObservation: { active: view.active, labels: [...view.labels] },
+    // Keep the observed order above. The ledger and completeness check use basic before supplemental.
+    portal: [...view.labels].sort((a, b) => labelOrder(a) - labelOrder(b)).join(' + ') || 'None',
     traceId: 'TRACE/' + caseId,
     ...classify(assertions, 'PLAN-01'),
   }

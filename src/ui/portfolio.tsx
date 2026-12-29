@@ -1,6 +1,7 @@
 import { allocate, assess, decisionOwner, totals, type Hours } from '../domain/decision'
 import { history } from '../fixtures/releases'
-import { disclosure, last, portfolio, runbook, selectedRelease } from '../state/session'
+import { answer } from './recap'
+import { disclosure, last, linkedDefects, portfolio, runbook, selectedRelease } from '../state/session'
 import {
   Badge,
   BriefButton,
@@ -36,6 +37,7 @@ export function Portfolio() {
           </h2>
           <b>{m.critical} open critical</b>
         </div>
+        <p>Each release is assessed independently. A critical defect can block a release at any pass rate.</p>
         <Counts rows={rows} />
       </div>
       <div className="filters" role="group" aria-label="Filter by recommendation">
@@ -179,25 +181,31 @@ export function Details() {
 export function Capacity() {
   const { s, send } = useSession()
   const plan = allocate(s.hours)
+  const available = plan.teams.reduce((sum, team) => sum + team.assigned, 0)
+  const required = plan.teams.reduce((sum, team) => sum + team.required, 0)
+  const [enrollment, provider] = plan.teams
+  const task = !enrollment.gap
+    ? 'If dependent matching cannot move, add a qualified reviewer.'
+    : !provider.gap
+      ? 'Add coverage if enrollment handover checks must stay in this window.'
+      : 'Escalate both gaps before committing to handover and dependent matching checks.'
   return (
     <>
       <Toolbar title="Capacity" over="Next verification window">
         <Export />
       </Toolbar>
       <section className="panel">
-        <h2>8 available hours · 10 hours required</h2>
-        <p>
-          One Data QA specialist covers two releases. Choose how to divide the next eight hours between
-          Enrollment and Provider Integration.
-        </p>
-        <div className="filters">
+        <h2>{available} hours available · {required} required · {required - available} uncovered</h2>
+        <p>One Data QA specialist covers both releases. Choose the hours for the next window.</p>
+        <h3 id="split">Enrollment / Provider Integration</h3>
+        <div className="filters" role="group" aria-labelledby="split">
           {([6, 5, 4] as Hours[]).map((hours) => (
             <button
               key={hours}
               aria-pressed={hours === s.hours}
               onClick={() => send({ type: 'hours', hours })}
             >
-              {hours} / {8 - hours}
+              {hours} / {available - hours}
             </button>
           ))}
         </div>
@@ -230,7 +238,8 @@ export function Capacity() {
         </Table>
         <section className="hint" aria-live="polite">
           <h3>Planning note</h3>
-          {plan.note}
+          <p>{plan.note}</p>
+          <strong>{task}</strong>
         </section>
         <p>
           Completed tests and recommendations stay fixed when hours move. Open Enrollment remains{' '}
@@ -248,6 +257,9 @@ export function Brief() {
     m = totals([row]),
     probes = row.execution?.probes
   const plan = allocate(s.hours)
+  const cases = row.execution ? linkedDefects(row).map((d) => d.result) : []
+  const planCase = cases.find((item) => item.suite === 'plan')
+  const statusCase = cases.find((item) => item.suite === 'date')
   return (
     <article className="brief panel">
       <div className="brand">
@@ -261,12 +273,15 @@ export function Brief() {
         {row.release} · Build {row.build}
       </h1>
       <div className="briefDecision">
-        <Badge value={r.decision} />
+        <span className="brief-status">
+          <strong>QA recommendation</strong>
+          <Badge value={r.decision} />
+        </span>
         <b>
           {m.pass}/{m.executed} passed · {m.rate} · {m.critical} open critical
         </b>
       </div>
-      <h2>Recommendation for the {decisionOwner}</h2>
+      <h2>Decision owner · {decisionOwner}</h2>
       <p>
         {r.scope}. {r.reasons.join(' ')}
       </p>
@@ -278,10 +293,10 @@ export function Brief() {
             {s.runs[0].initial.execution!.results.length} passed. On Jan 1, M-2048 saw Select instead of
             Select Plus while active. M-1042 appeared inactive on the first eligible day.
           </p>
-          {row.build === 'B' && (
+          {row.build === 'B' && planCase && statusCase && (
             <p>
-              <strong>Build B</strong> · M-2048 now shows Select Plus and M-1042 shows Active. Both regression
-              failures were retested.
+              <strong>Build B</strong> · M-2048 shows {answer(planCase)} and M-1042 shows {answer(statusCase)}.
+              Both regression failures were retested.
             </p>
           )}
           <p>

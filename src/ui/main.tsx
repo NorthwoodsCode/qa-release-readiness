@@ -21,14 +21,14 @@ const themeKey = 'qa-release-readiness.theme'
 const themes = {
   light: { name: 'Light', icon: 'sun' },
   dark: { name: 'Dark', icon: 'moon' },
-  aspirus: { name: 'Aspirus', icon: 'leaf' },
+  evergreen: { name: 'Evergreen', icon: 'leaf' },
 } as const
 type Theme = keyof typeof themes
 
 function savedTheme(): Theme {
   try {
     const value = localStorage.getItem(themeKey)
-    if (value === 'dark' || value === 'aspirus') return value
+    if (value === 'dark' || value === 'evergreen') return value
   } catch {
     // Offline files and restricted browsers may block storage.
   }

@@ -2,10 +2,11 @@ import { Trace, FixComparison } from './recap'
 import { useSession, Icon, DecisionBand, BriefButton, RunButton, Table, Toolbar } from './common'
 import { dates, last, runbook, acceptance } from '../state/session'
 import { assess, count, gateNames, gates, metrics, roles } from '../domain/decision'
-import { intervals, labels } from '../domain/engine'
+import { intervals } from '../domain/engine'
+import { planEvidence, traceExplanation } from './plan'
 import { defects } from '../fixtures/releases'
 import { segments, election } from '../fixtures/source'
-import type { CaseResult, Release, Product } from '../domain/types'
+import type { CaseResult, Release } from '../domain/types'
 
 export const dateLabels = ['Dec 31, 2026', 'Jan 1, 2027', 'Jan 2, 2027']
 function Calendar() {
@@ -20,19 +21,11 @@ function Calendar() {
     </div>
   )
 }
-const planName = (code: string) => labels[code as Product]
-function Active({ value }: { value: string }) {
-  const ok = value === 'Active'
-  return (
-    <span className={ok ? 'good' : 'bad'}>
-      <Icon name={ok ? 'GO' : 'fail'} />
-      {value}
-    </span>
-  )
-}
-function Comparison({ item }: { item: CaseResult }) {
-  const plan = item.suite === 'plan',
-    wrong = item.outcome === 'fail'
+export function Comparison({ item }: { item: CaseResult }) {
+  const wrong = item.outcome === 'fail'
+  const rows = item.suite === 'plan'
+    ? planEvidence(item).fields
+    : [{ name: 'Status', expected: item.expected, portal: item.portal }]
   return (
     <>
       <div className="compare" role="table" aria-label="Expected and observed coverage">
@@ -41,34 +34,27 @@ function Comparison({ item }: { item: CaseResult }) {
           <span role="columnheader">Expected</span>
           <span role="columnheader">Member portal</span>
         </div>
-        <div role="row" className={!plan && wrong ? 'mismatch' : ''}>
-          <span role="rowheader">Status</span>
-          <span role="cell">
-            <Active value={plan ? 'Active' : item.expected} />
-          </span>
-          <span role="cell">
-            <Active value={plan ? (item.assertions.active ? 'Active' : 'Inactive') : item.portal} />
-          </span>
-        </div>
-        {plan && (
-          <>
-            <div role="row">
-              <span role="rowheader">Basic</span>
-              <span role="cell">{planName(item.expected[0])}</span>
-              <span role="cell">{planName(item.api[0])}</span>
+        {rows.map(({ name, expected, portal }) => {
+          const mismatch = expected !== portal
+          const status = name === 'Status'
+          const Cell = name === 'Supplemental' ? 'strong' : 'span'
+          return (
+            <div key={name} role="row" className={mismatch ? 'mismatch' : ''}>
+              <span role="rowheader">{name}</span>
+              <Cell role="cell" className={status ? 'good' : ''}>
+                {status && <Icon name="GO" />}
+                {expected}
+              </Cell>
+              <Cell role="cell" className={mismatch ? 'bad' : status ? 'good' : ''}>
+                {status && !mismatch && <Icon name="GO" />}
+                {portal}
+                {mismatch && <Icon name="fail" />}
+              </Cell>
             </div>
-            <div role="row" className={wrong ? 'mismatch' : ''}>
-              <span role="rowheader">Supplemental</span>
-              <strong role="cell">{planName(item.expected[1])}</strong>
-              <strong role="cell">
-                {planName(item.api[1])}
-                {wrong && <Icon name="fail" />}
-              </strong>
-            </div>
-          </>
-        )}
+          )
+        })}
       </div>
-      {plan ? (
+      {item.suite === 'plan' ? (
         <div className="verdict">
           <span className={item.assertions.active ? 'good' : 'bad'}>
             <Icon name={item.assertions.active ? 'GO' : 'fail'} />
@@ -161,11 +147,7 @@ function Investigation({ row }: { row: Release }) {
           ) : s.stage === 'trace' ? (
             <>
               <Trace item={item} />
-              <p className="trace-note">
-                {item.outcome === 'fail'
-                  ? 'Select ended Dec 31. The API still returns it on Jan 1, the day Select Plus takes effect.'
-                  : 'The approved plan, dated records, API and portal agree on this date.'}
-              </p>
+              {item.suite === 'plan' && <p className="trace-note">{traceExplanation(item)}</p>}
             </>
           ) : (
             <Comparison item={item} />
@@ -405,8 +387,7 @@ function Retest({ row }: { row: Release }) {
           <h2>Release confirmations</h2>
           <Confirmations row={row} />
           <p>
-            <b>{rec.nextOwner}</b> ·{' '}
-            {rec.decision === 'PENDING' ? 'Review the evidence for this run below.' : rec.nextAction}
+            <b>{rec.nextOwner}</b> · {rec.nextAction}
           </p>
           {rec.decision === 'GO' && (
             <p className="small">Stop rollout on a lookup mismatch and restore stable ST-26.</p>

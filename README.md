@@ -38,13 +38,11 @@ The **Release Manager** owns the rollout decision. After a retest, **All release
 
 ## Dashboard themes
 
-Use the selector next to **Reset** to switch between [Light](media/opening.png), [Dark](media/opening-dark.png) and [Aspirus](media/opening-aspirus.png) during a review. Light is the default. The browser remembers the theme when local storage is available. Reset clears the review and keeps your theme. Printed briefs and recaps always use the light palette.
-
-The Aspirus theme uses the two greens, blue and white from [Aspirus Health’s public logo](https://www.aspirus.org/Uploads/Public/Images/Design/Aspirus_Logo2021_Hrz_rgb.svg). Pale backgrounds and darker green text improve readability. This independent demo has no affiliation with Aspirus Health.
+Use the selector next to **Reset** to switch between [Light](media/opening.png), [Dark](media/opening-dark.png) and [Evergreen](media/opening-evergreen.png) during a review. Light is the default. The browser remembers the theme when local storage is available. Unrecognized preferences fall back to Light. Reset clears the review and keeps your theme. Printed briefs and recaps always use the light palette.
 
 ## Reproduce the evidence
 
-The [expected plan matrix](src/fixtures/expected.json) is independent of the [dated records](src/fixtures/source.ts). The [regression tests](tests/domain.test.ts) require the exact two failures in A. The [browser tests](tests/review.spec.ts) repeat the walkthrough offline and under a repository path, verify exported JSON and check the printed recommendations.
+The [expected plan matrix](src/fixtures/expected.json) is independent of the [dated records](src/fixtures/source.ts). The [regression tests](tests/domain.test.ts) require the exact two failures in A. A separate test gives the portal a wrong label while the API is correct. It checks the rendered trace and leaves the 125 demo cases unchanged. The [browser tests](tests/review.spec.ts) repeat the walkthrough offline and under a repository path, verify exported JSON and check the printed recommendations.
 
 For a quick local check with Python 3 and SQLite, run `python3 tests/reconcile.py`. For the full workflow, use the setup below and run `npm run verify`.
 

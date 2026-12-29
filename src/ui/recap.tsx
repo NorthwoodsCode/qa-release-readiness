@@ -1,27 +1,29 @@
 import { assess, count, metrics, totals } from '../domain/decision'
-import { codes, labels, records } from '../domain/engine'
-import type { CaseResult, Product, Release } from '../domain/types'
-import { segments } from '../fixtures/source'
+import { productForLabel } from '../domain/engine'
+import type { CaseResult, Release } from '../domain/types'
+import { planEvidence, traceExplanation } from './plan'
 import { disclosure, linkedDefects } from '../state/session'
 import { Badge, Icon, useSession } from './common'
 
-/** The focused path follows M-2048's supplemental layer. Basic stays U throughout. */
 export function Trace({ item }: { item: CaseResult }) {
-  const source = codes(records(segments, item.person, item.asOf))
+  if (item.suite !== 'plan') return null
+  const { focus } = planEvidence(item)
   const stages = [
-    ['Accepted election', item.expected, 'Evidence'],
-    ['Dated records', source, 'records'],
-    ['Eligibility API', item.api, 'api'],
-    ['Member portal', item.api, 'portal'],
+    ['Accepted election', focus.expected, 'Evidence'],
+    ['Dated records', focus.source, 'records'],
+    ['Eligibility API', focus.api, 'api'],
+    ['Member portal', focus.portal, 'portal'],
   ] as const
-  const first = stages.findIndex(([, value]) => value !== item.expected)
+  const first = stages.findIndex(([, value]) => value !== focus.expected)
   return (
-    <ol className="flow" aria-label="Supplemental plan trace">
+    <ol className="flow" aria-label={focus.name + ' plan trace'}>
       {stages.map(([name, value, icon], i) => {
-        const code = value[1] as Product
-        const correct = value === item.expected
+        const code = productForLabel(value)
+        const correct = value === focus.expected
+        const echo = icon === 'portal' && !correct && value === focus.api && value !== 'Missing'
+        const message = correct ? 'Match' : i === first ? 'First mismatch' : echo ? 'Echoes API' : 'Mismatch'
         return (
-          <li key={name} className={correct ? 'aligned' : i === first ? 'diverges' : 'echo'}>
+          <li key={name} className={correct ? 'aligned' : echo ? 'echo' : 'diverges'}>
             <div className="station">
               <Icon name={icon} size={22} />
             </div>
@@ -29,11 +31,11 @@ export function Trace({ item }: { item: CaseResult }) {
               <span>{name}</span>
             </div>
             <strong>
-              {labels[code]} ({code})
+              {value}{code && ' (' + code + ')'}
             </strong>
             <span className="flow-status">
-              <Icon name={correct ? 'check' : i === first ? 'fail' : 'arrow'} size={15} />
-              {correct ? 'Match' : i === first ? 'First mismatch' : 'Echoes API'}
+              <Icon name={correct ? 'check' : echo ? 'arrow' : 'fail'} size={15} />
+              {message}
             </span>
           </li>
         )
@@ -42,8 +44,8 @@ export function Trace({ item }: { item: CaseResult }) {
   )
 }
 
-function answer(item: CaseResult) {
-  return item.suite === 'plan' ? labels[item.api[1] as Product] : item.portal
+export function answer(item: CaseResult) {
+  return item.suite === 'plan' ? planEvidence(item).supplemental.portal : item.portal
 }
 
 export function FixComparison({ before, after }: { before: Release; after: Release }) {
@@ -154,10 +156,7 @@ export function Recap() {
             <div className="eyebrow">01 &nbsp; / &nbsp; {plan.person} · January 1, 2027</div>
             <h2>The member is active. The plan is wrong.</h2>
             <Trace item={plan} />
-            <p>
-              The API returned last year’s plan. Comparing plan IDs caught the error that an active-only test
-              missed.
-            </p>
+            {plan.suite === 'plan' && <p>{traceExplanation(plan)}</p>}
           </section>
         </div>
         <div className="recap-outcome">

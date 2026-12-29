@@ -1,6 +1,6 @@
 import { createContext, useContext, type Dispatch, type ReactNode } from 'react'
 import type { Decision, Release } from '../domain/types'
-import { assess, totals } from '../domain/decision'
+import { assess, decisionOwner, totals } from '../domain/decision'
 import { decisionRecord, type Session, type Action } from '../state/session'
 
 export const Context = createContext<{ s: Session; send: Dispatch<Action> } | null>(null)
@@ -156,13 +156,19 @@ export function DecisionBand({ row }: { row: Release }) {
       : rec.reasons.join(' ')
   return (
     <section className={'band ' + rec.decision} aria-label="Release decision">
-      <div className="decision">
-        <Icon name={rec.decision} size={34} />
-        {rec.decision}
+      <div className="recommendation">
+        <div className="band-label">QA recommendation</div>
+        <div className="decision">
+          <Icon name={rec.decision} size={34} />
+          {rec.decision}
+        </div>
       </div>
       <div className="consequence">
         <strong>{note}</strong>
-        <span>Decision owner · Release Manager</span>
+        <div className="owners">
+          <span>Decision owner · {decisionOwner}</span>
+          {rec.nextOwner !== decisionOwner && <span>Next · {rec.nextOwner}</span>}
+        </div>
       </div>
       <div className="numbers">
         <div>

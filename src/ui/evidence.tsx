@@ -1,4 +1,6 @@
-import { assess, metrics, count } from '../domain/decision'
+import { assess, metrics, count, reviewDate } from '../domain/decision'
+import { requiredStarts } from '../domain/engine'
+import { election } from '../fixtures/source'
 import {
   dates,
   changes,
@@ -7,7 +9,6 @@ import {
   last,
   viewed,
   runbook,
-  limitations,
   linkedDefects,
 } from '../state/session'
 import { Badge, Counts, Export, RunButton, Table, Toolbar, useSession } from './common'
@@ -21,7 +22,7 @@ function SQL() {
   const cols = Object.keys(rows[0])
   return (
     <>
-      <h2>Verified SQLite example · run separately</h2>
+      <h2>Precomputed SQLite examples</h2>
       <p>
         Static results checked against local execution at build time. Run <code>npm run test:sql</code> to
         reproduce.
@@ -246,8 +247,8 @@ function Compare() {
                 </small>
               </td>
               <td>{a.expected}</td>
-              <td className="bad">{a.portal}</td>
-              <td className="good">{b.portal}</td>
+              <td className={a.outcome === 'pass' ? 'good' : 'bad'}>{a.portal}</td>
+              <td className={b.outcome === 'pass' ? 'good' : 'bad'}>{b.portal}</td>
               <td>{a.defectIds.join(', ')}</td>
               <td>{linkedDefects(current).find((i) => i.caseId === a.caseId)?.status}</td>
             </tr>
@@ -302,7 +303,7 @@ function Checks() {
       <h2>Simulated checks · {r.runId}</h2>
       {r.build === 'B' ? (
         <>
-          <p>Failed evidence blocks release. Clear a failure before recording a new confirmation.</p>
+          <p>Business and Operations confirmations record simulated evidence. A failed check blocks release until cleared and verified again.</p>
           <Confirmations row={r} failures />
         </>
       ) : (
@@ -315,18 +316,59 @@ function Checks() {
             {d.id} · {d.status} · {d.severity} · {d.priority}
           </h3>
           <p>
-            {d.requirement} {d.caseId} returned {d.result.api}. {d.owner} · {d.action}
+            {d.requirement} {d.caseId} · API {d.result.api} · Portal {d.result.portal}. {d.owner} · {d.action}
           </p>
         </div>
       ))}
-      <p>Review dates · {dates.join(' / ')}</p>
+      <p>Eligibility dates · {dates.join(' / ')}</p>
     </>
   )
 }
+const untested = [
+  ['Peak enrollment traffic', 'Critical lookups remain within agreed response-time and error limits.'],
+  ['Household access', 'Users can retrieve only the members and dependents they are authorized to see.'],
+  ['Service timeout', 'The portal reports that eligibility is unavailable and avoids displaying Inactive.'],
+]
+const longDate = (date: string) =>
+  new Date(date).toLocaleDateString('en-US', { dateStyle: 'long', timeZone: 'UTC' })
+
 function Policy() {
+  const { s } = useSession()
+  const run = last(s).execution!
+  const planCount = run.results.filter((r) => r.suite === 'plan').length
+  const dates = run.results.filter((r) => r.suite === 'date')
+  const starts = run.probes ?? [...requiredStarts.values()]
+  const repeats = starts.filter((p) => dates.some((r) => p.person === r.person && p.asOf === r.asOf))
   return (
     <div className="reading">
       <h2>Release policy</h2>
+      <h3>What ran · Build {run.build}</h3>
+      <p>
+        The {longDate(reviewDate)} simulation replays eligibility effective {longDate(election.effective)}.
+        Business and Operations confirmations record simulated evidence. No live recovery was performed.
+      </p>
+      <ul>
+        <li><b>{run.results.length} regressions</b> · {planCount} plan cases and {dates.length} eligibility cases.</li>
+        <li>
+          <b>{starts.length} targeted probes · {run.probes ? 'executed' : 'not yet run'}</b> ·{' '}
+          {repeats.length} repeat and {starts.length - repeats.length} additional starts, counted separately.
+          Sample failures cannot establish how many members are affected.
+        </li>
+      </ul>
+      <h3>Outside the executed counts</h3>
+      <Table label="Additional checks">
+        <thead>
+          <tr><th>Additional check</th><th>Expected behavior to verify</th></tr>
+        </thead>
+        <tbody>
+          {untested.map(([name, behavior]) => (
+            <tr key={name}>
+              <th scope="row">{name}<small>Not run in this simulation</small></th>
+              <td>{behavior}</td>
+            </tr>
+          ))}
+        </tbody>
+      </Table>
       <h3>Entry</h3>
       <p>
         Use processed fixtures, agreed outcomes, a named build and accountable owners. Data QA reconciles
@@ -356,15 +398,11 @@ function Policy() {
         faults are P1.
       </p>
       <h3>Scope and recovery</h3>
-      <p>
-        Releases are independent. Probes, SQL controls and future workload, isolation and timeout tests are
-        separate from the regression count. A timeout means unknown status.
-      </p>
+      <p>Each release is assessed independently. Precomputed SQLite examples are separate from the regression count.</p>
       <p>
         {runbook} Data QA captures a minimal synthetic reproduction, agrees on expected results with the
         Benefits Specialist and retains a failing-then-passing automated test.
       </p>
-      <p>{limitations}</p>
     </div>
   )
 }

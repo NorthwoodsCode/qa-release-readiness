@@ -62,6 +62,7 @@ button,
 .decision,
 .verdict,
 .briefDecision,
+.brief-status,
 .counts {
   display: flex;
   align-items: center;
@@ -300,6 +301,18 @@ main {
   gap: 28px;
   margin-bottom: var(--gap);
 }
+.band-label {
+  color: var(--banner-muted);
+  margin-bottom: 6px;
+  font-size: 13px;
+  font-weight: 620;
+  white-space: nowrap;
+}
+.owners {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 16px;
+}
 .decision {
   font-weight: 760;
   font-size: clamp(28px, 2.55vw, 38px);
@@ -451,12 +464,18 @@ main {
   color: var(--muted);
 }
 .compare strong,
-.compare [role='cell'] span,
+.compare [role='cell'],
 .verdict span,
 .fix > span {
   display: flex;
   align-items: center;
   gap: 7px;
+}
+.compare [role='cell'],
+.flow strong,
+.change span {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 .compare strong {
   font-size: 18px;
@@ -466,7 +485,7 @@ main {
   box-shadow: inset 3px 0 var(--red);
 }
 .compare .mismatch [role='rowheader'],
-.compare .mismatch strong:first-of-type {
+.compare .mismatch [role='cell']:nth-child(2) {
   color: var(--ink);
 }
 .compare:has(> div:nth-child(2):last-child) {
@@ -739,6 +758,17 @@ pre {
 .reading {
   max-width: 82ch;
 }
+.reading th,
+.reading td {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.reading th:first-child {
+  width: 36%;
+}
+.reading th[scope='row'] {
+  color: var(--ink);
+}
 .reading h3,
 .timeline {
   margin-top: 18px;
@@ -832,6 +862,12 @@ pre {
   }
   .band > div + div {
     padding-left: 20px;
+  }
+  .owners {
+    column-gap: 12px;
+  }
+  .owners span {
+    font-size: 12px;
   }
   .consequence strong {
     font-size: 16px;
@@ -949,8 +985,10 @@ pre {
     padding: 0;
     border: none;
   }
-  .decision {
+  .recommendation {
     grid-area: 1/1;
+  }
+  .decision {
     font-size: 28px;
   }
   .numbers {
@@ -1053,6 +1091,19 @@ pre {
     justify-content: space-between;
     gap: 10px;
   }
+  .recommendation {
+    display: flex;
+    flex-direction: row-reverse;
+    align-items: center;
+    gap: 12px;
+  }
+  .band-label {
+    margin: 0;
+    font-size: 12px;
+  }
+  .owners span {
+    margin-top: 2px;
+  }
   .band .consequence {
     width: 100%;
   }
@@ -1099,7 +1150,7 @@ pre {
     flex-wrap: wrap;
     gap: 2px;
   }
-  .compare [role='cell'] span,
+  .compare [role='cell'],
   .verdict span {
     gap: 4px;
   }

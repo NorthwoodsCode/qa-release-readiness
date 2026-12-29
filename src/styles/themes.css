@@ -72,9 +72,7 @@
     --banner-line: #496575;
   }
 
-  /* Aspirus Health's RGB mark uses #73c054, #00883e, #004989 and white.
-     Use a deeper green for small type on the tinted surfaces. */
-  :root[data-theme='aspirus'] {
+  :root[data-theme='evergreen'] {
     --ink: #004989;
     --body: #314d60;
     --muted: #496173;

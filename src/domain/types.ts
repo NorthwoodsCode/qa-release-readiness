@@ -9,11 +9,10 @@ export interface Segment {
   end: string
 }
 export type Outcome = 'pass' | 'fail' | 'blocked' | 'unrun'
-export interface CaseResult {
+interface Result {
   caseId: string
   person: string
   asOf: string
-  suite: 'plan' | 'date' | 'probe'
   expected: string
   api: string
   portal: string
@@ -22,6 +21,12 @@ export interface CaseResult {
   traceId: string
   assertions: Record<string, boolean>
 }
+export interface PlanResult extends Result {
+  suite: 'plan'
+  apiActive: boolean
+  portalObservation: { active: boolean; labels: readonly string[] }
+}
+export type CaseResult = PlanResult | (Result & { suite: 'date' | 'probe' })
 export interface Run {
   id: string
   build: Build

@@ -1,9 +1,93 @@
 import { describe, expect, it } from 'vitest'
+import { createElement } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
+import { FixComparison, Trace } from '../src/ui/recap'
+import { Comparison } from '../src/ui/review'
+import { traceExplanation } from '../src/ui/plan'
 import { date, lookup, execute, probe, checkPlan, portal, status } from '../src/domain/engine'
 import { assess, metrics, allocate, totals } from '../src/domain/decision'
 import { enrollment, snapshots } from '../src/fixtures/releases'
 import { segments } from '../src/fixtures/source'
 import type { Release, Segment } from '../src/domain/types'
+
+const textOf = (element: ReturnType<typeof createElement>) =>
+  renderToStaticMarkup(element).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim()
+
+describe('portal evidence', () => {
+  const api = lookup(segments, 'M-2048', '2027-01-01', 'B')
+  const view = portal(api)
+  it.each([
+    ['A', '2026-12-31', 'Select (S)', 'Match', 'Match'],
+    ['A', '2027-01-01', 'Select (S)', 'First mismatch', 'Echoes API'],
+    ['A', '2027-01-02', 'Select Plus (P)', 'Match', 'Match'],
+    ['B', '2027-01-01', 'Select Plus (P)', 'Match', 'Match'],
+  ] as const)('renders the handover trace for %s on %s', (build, date, actual, apiStatus, portalStatus) => {
+    const item = execute(build, 'handover').results.find((r) => r.person === api.person && r.asOf === date)!
+    const expected = date === '2026-12-31' ? 'Select (S)' : 'Select Plus (P)'
+    expect(textOf(createElement(Trace, { item }))).toBe(
+      'Accepted election ' + expected + ' Match Dated records ' + expected + ' Match ' +
+      'Eligibility API ' + actual + ' ' + apiStatus + ' Member portal ' + actual + ' ' + portalStatus,
+    )
+  })
+  it('attributes a wrong supplemental label to the portal even when the API passes', () => {
+    const observed = { ...view, labels: [view.labels[0], 'Select'] }
+    const item = checkPlan(api.person, api.asOf, 'UP', api, observed)
+    expect(item).toMatchObject({
+      expected: 'UP',
+      api: 'UP',
+      portal: 'Uniform Dental Benefit + Select',
+      assertions: { products: true, labels: false },
+      outcome: 'fail',
+    })
+    const trace = textOf(createElement(Trace, { item }))
+    expect(trace).toContain('Eligibility API Select Plus (P) Match Member portal Select (S) First mismatch')
+    expect(trace).not.toContain('Echoes API')
+    expect(traceExplanation(item)).toBe('The API returned Select Plus. The portal displayed Select.')
+    expect(textOf(createElement(Comparison, { item }))).toContain('Supplemental Select Plus Select')
+    const run = execute('B', 'regressed')
+    const results = run.results.map((x) => (x.caseId === item.caseId ? item : x))
+    const after = enrollment({ ...run, results })
+    const before = enrollment(execute('A', 'original'))
+    expect(assess(after).decision).toBe('HOLD')
+    expect(textOf(createElement(FixComparison, { before, after }))).toContain('Build B · Select Reopened')
+    observed.labels.length = 0
+    expect(item.portalObservation.labels).toEqual(['Uniform Dental Benefit', 'Select'])
+  })
+  it('accepts reordered portal labels throughout a confirmed release', () => {
+    const item = checkPlan(api.person, api.asOf, 'UP', api, { ...view, labels: [...view.labels].reverse() })
+    const r = green()
+    const run = r.execution!
+    const results = run.results.map((x) => (x.caseId === item.caseId ? item : x))
+    expect(item.portalObservation.labels).toEqual([...view.labels].reverse())
+    expect(item.portal).toBe('Uniform Dental Benefit + Select Plus')
+    expect(textOf(createElement(Trace, { item }))).toContain('Member portal Select Plus (P) Match')
+    expect(item.outcome).toBe('pass')
+    expect(assess({ ...r, execution: { ...run, results } }).decision).toBe('GO')
+  })
+  it('shows absent, duplicate, contradictory and unknown observations without borrowing the API answer', () => {
+    const [basic, plus] = view.labels
+    for (const [observed, message] of [
+      [[basic], 'Missing'],
+      [[basic, plus, plus], 'Duplicate · Select Plus + Select Plus'],
+      [[basic, plus, 'Select'], 'Conflicting · Select Plus + Select'],
+      [[basic, 'Other'], 'Missing'],
+    ] as const) {
+      const item = checkPlan(api.person, api.asOf, 'UP', api, { ...view, labels: [...observed] })
+      expect(item.outcome).toBe('fail')
+      expect(textOf(createElement(Trace, { item }))).toContain('Member portal ' + message + ' First mismatch')
+      if (observed[1] === 'Other')
+        expect(textOf(createElement(Comparison, { item }))).toContain('Unknown label None Other')
+    }
+    const inactive = checkPlan(api.person, api.asOf, 'UP', api, { ...view, active: false })
+    expect(textOf(createElement(Comparison, { item: inactive }))).toContain('Status Active Inactive')
+    expect(textOf(createElement(Trace, { item: inactive }))).toContain('Member portal Inactive First mismatch')
+    const basicError = checkPlan(api.person, api.asOf, 'UP', api, { ...view, labels: ['Preventive', plus] })
+    expect(textOf(createElement(Trace, { item: basicError }))).toContain('Member portal Preventive (V) First mismatch')
+    const wrongApi = lookup(segments, api.person, api.asOf, 'A')
+    const missing = checkPlan(api.person, api.asOf, 'UP', wrongApi, { ...view, labels: [basic] })
+    expect(textOf(createElement(Trace, { item: missing }))).toContain('Member portal Missing Mismatch')
+  })
+})
 
 describe('regression and controls', () => {
   it.each(['A', 'B'] as const)('A01–04 exact failures for %s', (build) => {
